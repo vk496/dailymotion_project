@@ -1,0 +1,25 @@
+# Keep the Docker build context small and deterministic.
+# NOTE: frontend/ and tests/ are intentionally NOT ignored — the nginx image needs
+# frontend/, and the Dockerfile's `test` stage needs tests/. Each image COPYs only
+# what it needs, so nothing leaks into the runtime image.
+.git
+.gitignore
+.venv
+**/__pycache__
+*.py[oc]
+.pytest_cache
+.ruff_cache
+.mypy_cache
+
+# Secrets never enter an image (injected via env at runtime)
+.env
+.env.*
+!.env.example
+
+# Slidev build artifacts from a local run (the image builds them fresh)
+**/node_modules
+slides/dist
+
+# Local noise
+.DS_Store
+*.swp

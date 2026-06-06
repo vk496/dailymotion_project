@@ -1,0 +1,83 @@
+[project]
+name = "dailymotion-registration"
+version = "0.1.0"
+description = "User registration & email-code activation API (FastAPI, no-ORM, RabbitMQ, Redis, Postgres)"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    # --- web / validation ---
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.32",
+    "pydantic>=2.9",
+    "pydantic-settings>=2.6",
+    "email-validator>=2.2",       # backs pydantic EmailStr
+    "python-multipart>=0.0.12",   # form parsing safety net for FastAPI
+    # --- data stores (NO ORM for the relational layer) ---
+    "asyncpg>=0.30",              # raw-SQL Postgres driver + pooling
+    "redis>=5.2",                 # redis-py (asyncio) — raw rate-limit counters
+    "redis-om>=0.3.3",            # OM for *ephemeral* Redis models only (captcha); see ADR 0001
+    # --- messaging ---
+    "aio-pika>=9.5",              # async RabbitMQ (robust connection, confirms, DLQ)
+    # --- security ---
+    "argon2-cffi>=23.1",          # Argon2id password hashing
+    "cryptography>=44.0",         # AES-256-GCM (PII at rest) + HMAC-SHA256 (blind index)
+    "pyjwt>=2.10",                # JWT access/refresh
+    "opaquepy>=0.6,<0.7",         # OPAQUE aPAKE (second auth API) — IRTF draft, prebuilt wheels
+    # --- logging ---
+    "loguru>=0.7",                # structured logging (no hand-rolled formatter)
+    # --- third-party email integration ---
+    "aiohttp>=3.11",              # outbound HTTP client to the (mocked) third-party email API
+    "tenacity>=9.0",              # bounded retry/backoff for transient failures
+    "pillow>=11.0",               # server-generated image captcha
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "pytest-asyncio>=0.24",
+    "freezegun>=1.5",             # deterministic +61s code-expiry tests
+    "httpx>=0.28",                # test-only ASGI client for the FastAPI app
+    "ruff>=0.8",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/app"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+addopts = "-ra -q"
+markers = [
+    "integration: tests that require real Postgres/Redis/RabbitMQ backends (env-driven URLs)",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "ASYNC", "S", "C4", "SIM"]
+# S101 (assert) is fine in tests; allow it there.
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106", "S311"]
+"migrations/**" = ["S608"]
+# S105: SQL constant names contain "TOKEN" (queries, not secrets).
+# S608: queries are assembled from a hardcoded column-list constant, never user input.
+"src/app/repositories/_sql.py" = ["S105", "S608"]
+
+[tool.ruff.lint.flake8-bugbear]
+# FastAPI's dependency-injection markers are intentionally called in arg defaults.
+extend-immutable-calls = [
+    "fastapi.Depends",
+    "fastapi.Query",
+    "fastapi.Path",
+    "fastapi.Header",
+    "fastapi.Body",
+    "fastapi.Form",
+    "fastapi.Security",
+]
