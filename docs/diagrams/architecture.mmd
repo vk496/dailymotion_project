@@ -1,0 +1,45 @@
+%% Dailymotion user-registration API — system architecture.
+%% Render: npx -y @mermaid-js/mermaid-cli -i architecture.mmd -o architecture.svg
+%% (GitHub also renders this natively when embedded in a ```mermaid block.)
+flowchart TB
+  client([Browser / Client])
+
+  subgraph edge["Edge"]
+    traefik["Traefik v3<br/>reverse proxy + load balancer"]
+  end
+
+  subgraph app["Application (one image, two process roles)"]
+    fe["frontend<br/>(nginx, static SPA)"]
+    api["API · FastAPI<br/>stateless · scale = N<br/>api → services → repositories/infra"]
+    worker["Email worker<br/>RabbitMQ consumer"]
+  end
+
+  mock["mock-smtp<br/>third-party email HTTP API"]
+
+  subgraph data["Stateful backends"]
+    pg[("PostgreSQL<br/>raw SQL · encrypted PII<br/>schema via initdb")]
+    redis[("Redis Stack<br/>verification codes (TTL) · captcha<br/>Lua rate-limit · token denylist")]
+    rmq[["RabbitMQ<br/>email.verification + email.dlq"]]
+  end
+
+  subgraph ops["Inspection"]
+    adminer["Adminer"]
+    insight["RedisInsight"]
+  end
+
+  client --> traefik
+  traefik -->|"/"| fe
+  traefik -->|"/api (strip)"| api
+  traefik -->|"/mock (strip)"| mock
+
+  api -->|asyncpg pool| pg
+  api -->|"codes (TTL) · captcha · rate-limit"| redis
+  api -->|publish confirms| rmq
+
+  rmq -->|consume · prefetch| worker
+  worker -->|aiohttp + retries| mock
+  worker -->|asyncpg| pg
+  rmq -. nack requeue=false .-> rmq
+
+  adminer -.inspect.-> pg
+  insight -.inspect.-> redis
