@@ -1,0 +1,75 @@
+# Hermetic test stack. Run with:  docker compose -f compose.test.yaml run --rm test
+# Spins ephemeral Postgres (schema baked in via initdb) / Redis / RabbitMQ, then runs
+# the suite. No docker socket mount, no host installs — only docker needed.
+name: dailymotion-registration-test
+
+services:
+  postgres:
+    build:
+      context: .
+      dockerfile_inline: |
+        FROM postgres:18.4-alpine
+        COPY docker/postgres/initdb/ /docker-entrypoint-initdb.d/
+    image: dailymotion-registration-postgres:local
+    environment:
+      POSTGRES_USER: test
+      POSTGRES_PASSWORD: test
+      POSTGRES_DB: test
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U test -d test"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  redis:
+    image: redis/redis-stack-server:7.4.0-v8
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  rabbitmq:
+    image: rabbitmq:4.3.1-management
+    environment:
+      # Non-guest user so the test container can connect from another host
+      # (RabbitMQ's default `guest` is restricted to localhost).
+      RABBITMQ_DEFAULT_USER: test
+      RABBITMQ_DEFAULT_PASS: test
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 15s
+
+  test:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      target: test
+    image: dailymotion-registration-test:local
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://test:test@postgres:5432/test
+      REDIS_URL: redis://redis:6379/0
+      REDIS_OM_URL: redis://redis:6379/0
+      RABBITMQ_URL: amqp://test:test@rabbitmq:5672/
+      EMAIL_API_BASE_URL: http://mock-smtp.invalid:8000
+      JWT_SECRET: test-secret-test-secret-test-secret
+      EMAIL_ENC_KEY: jPACupoybK2Q4ih+LFencQGlJ/r8yv/pQpcQ2IZ9Frg=
+      EMAIL_BLIND_INDEX_KEY: kdKqcIDislP5Lk6F29egKTBgZXaRXHap5kl/CCrmqpI=
+      ARGON2_TIME_COST: "1"
+      ARGON2_MEMORY_COST: "64"
+      ARGON2_PARALLELISM: "1"
+      CAPTCHA_ENABLED: "false"
+      CODE_TTL_SECONDS: "60"
+      APP_ENV: test
+      LOG_LEVEL: WARNING
+    command: ["pytest", "-q"]

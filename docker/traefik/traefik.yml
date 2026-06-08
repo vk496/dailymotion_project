@@ -1,0 +1,27 @@
+# Traefik v3 static configuration.
+# Edge router + load balancer for one origin (:80):
+#   /api  -> api service (prefix stripped) — load-balanced across replicas via Docker DNS
+#   /mock -> mock-smtp (demo inbox)
+#   /     -> frontend (static)
+#
+# We use the FILE provider (dynamic.yml) rather than the Docker provider so Traefik
+# needs no access to the Docker socket. That is both more secure and portable across
+# Docker Engine versions (Docker 28+ rejects the Docker SDK's legacy negotiation).
+
+entryPoints:
+  web:
+    address: ":80"
+
+api:
+  dashboard: true
+  insecure: true # dashboard on :8080 without auth — DEV ONLY
+
+providers:
+  file:
+    filename: /etc/traefik/dynamic.yml
+    watch: true
+
+log:
+  level: INFO
+
+accessLog: {}

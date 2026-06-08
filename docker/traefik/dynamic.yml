@@ -1,0 +1,62 @@
+# Traefik dynamic configuration (file provider).
+# Routers dispatch by path prefix; services target containers by their Compose DNS
+# name. The `api` service runs multiple replicas (deploy.replicas); Docker's embedded
+# DNS returns all replica IPs and round-robins them, so Traefik balances across them.
+
+http:
+  routers:
+    api:
+      rule: "PathPrefix(`/api`)"
+      entryPoints: [web]
+      service: api
+      middlewares: [api-strip]
+    mock:
+      rule: "PathPrefix(`/mock`)"
+      entryPoints: [web]
+      service: mock
+      middlewares: [mock-strip]
+    slides:
+      rule: "PathPrefix(`/slides`)"
+      entryPoints: [web]
+      service: slides
+      middlewares: [slides-strip] # strip → deck (built with base "/") served at root
+    slides-assets:
+      # The deck (base "/") loads its bundles from /assets/...; route those to the
+      # slides container unchanged. /assets is used by nothing else in the stack.
+      rule: "PathPrefix(`/assets`)"
+      entryPoints: [web]
+      service: slides
+    frontend:
+      rule: "PathPrefix(`/`)"
+      entryPoints: [web]
+      service: frontend
+      priority: 1 # lowest; /api, /mock, /slides, /assets are more specific and win
+
+  middlewares:
+    api-strip:
+      stripPrefix:
+        prefixes: ["/api"]
+    mock-strip:
+      stripPrefix:
+        prefixes: ["/mock"]
+    slides-strip:
+      stripPrefix:
+        prefixes: ["/slides"]
+
+  services:
+    api:
+      loadBalancer:
+        servers:
+          - url: "http://api:8000"
+    mock:
+      loadBalancer:
+        servers:
+          - url: "http://mock-smtp:8000"
+    slides:
+      loadBalancer:
+        servers:
+          - url: "http://slides:80"
+    frontend:
+      loadBalancer:
+        servers:
+          - url: "http://frontend:80"
