@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dailymotion · User Registration — Home</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="landing-header">
+      <h1>Dailymotion · User Registration API</h1>
+      <p class="subtitle">
+        A production-grade registration &amp; activation service — FastAPI, no-ORM,
+        RabbitMQ, Redis, PostgreSQL, behind a load-balancing Traefik edge.
+        Where would you like to start?
+      </p>
+    </header>
+
+    <main class="landing">
+      <!-- The two primary choices -->
+      <div class="choices">
+        <a class="choice" href="/slides/">
+          <div class="choice-icon">📊</div>
+          <h2>Presentation</h2>
+          <p>A guided tour of the architecture, security model and scalability — built with Slidev.</p>
+          <span class="choice-go">Open slides →</span>
+        </a>
+        <a class="choice" href="/demo.html">
+          <div class="choice-icon">🚀</div>
+          <h2>Live demo</h2>
+          <p>Drive the real API: sign up, read the emailed code, activate, log in, and watch it scale.</p>
+          <span class="choice-go">Try it →</span>
+        </a>
+      </div>
+
+      <!-- Invitation to explore the rest of the stack (populated by landing.js) -->
+      <section class="explore">
+        <h3>Explore the stack</h3>
+        <p class="hint">
+          This one project runs a whole system. Open any piece — links open in a new tab,
+          with demo credentials included where a login is needed.
+        </p>
+        <ul class="tools" id="tools">
+          <li class="muted">Loading services…</li>
+        </ul>
+      </section>
+    </main>
+
+    <footer>
+      Register → email a 4-digit code → activate (60s) → log in · stateless &amp; horizontally scalable
+    </footer>
+
+    <script src="landing.js"></script>
+  </body>
+</html>

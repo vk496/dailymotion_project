@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dailymotion · User Registration Demo</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header>
+      <a href="/" class="home-link">← Home</a>
+      <h1>Dailymotion · User Registration</h1>
+      <p class="subtitle">
+        Create an account → receive a 4-digit code by email → activate it (within 60s)
+        → log in. Email is delivered asynchronously via RabbitMQ; the "inbox" reads the
+        mock third-party email service. Each response shows the <code>⚙ instance</code>
+        that served it; use <b>Check load balancing</b> below to fan concurrent requests
+        across the API replicas.
+      </p>
+    </header>
+
+    <!-- Who is signed in right now -->
+    <div id="session-bar" class="session-bar signed-out">
+      <div class="session-info">
+        <span class="dot" aria-hidden="true"></span>
+        <span id="session-text">Not signed in</span>
+      </div>
+      <div class="session-actions">
+        <button id="btn-me" class="ghost" type="button">Who am I (/me)</button>
+        <button id="btn-refresh" class="ghost" type="button">Refresh token</button>
+        <button id="btn-logout" class="ghost" type="button">Log out</button>
+      </div>
+    </div>
+
+    <!-- Credential mode: both APIs are mounted; this picks which the flow below uses.
+         Default comes from AUTH_MODE (GET /api/auth/mode). -->
+    <div id="mode-bar" class="mode-bar">
+      <span class="mode-label">Credential mode</span>
+      <label class="mode-opt"><input type="radio" name="authmode" value="password" checked /> Password <span class="muted">(Basic-Auth activate)</span></label>
+      <label class="mode-opt"><input type="radio" name="authmode" value="opaque" /> OPAQUE <span class="muted">(password never sent)</span></label>
+      <span id="mode-note" class="muted"></span>
+    </div>
+
+    <main class="grid">
+      <!-- ── Sign up (one classic form) ───────────────────────────── -->
+      <section class="card">
+        <h2><span class="step">1</span> Create account</h2>
+        <label>Email <input id="su-email" type="email" value="alice@example.com" /></label>
+        <label>Confirm email <input id="su-email2" type="email" value="alice@example.com" /></label>
+        <label>Password <input id="su-password" type="password" value="hunter2hunter2" /></label>
+        <div id="captcha-row">
+          <div class="captcha-row">
+            <img id="captcha-img" alt="captcha" />
+            <button id="captcha-refresh" class="ghost" type="button" title="New captcha">↻</button>
+          </div>
+          <label>Type the captcha <input id="captcha-answer" type="text" autocomplete="off" placeholder="e.g. 2GAVG" /></label>
+        </div>
+        <button id="btn-register" type="button">Create account</button>
+      </section>
+
+      <!-- ── Activate the account you just created ────────────────── -->
+      <section class="card">
+        <h2><span class="step">2</span> Activate</h2>
+        <p class="hint">Reads the 4-digit code emailed in step 1 and activates the account (within 60s).</p>
+        <button id="btn-inbox" class="ghost" type="button">Check inbox</button>
+        <div id="inbox" class="inbox muted">No email yet.</div>
+        <label>4-digit code <input id="code" type="text" inputmode="numeric" maxlength="9" placeholder="••••" /></label>
+        <button id="btn-activate" type="button">Activate account</button>
+      </section>
+
+      <!-- ── Log in (its own form → feels like signing in) ────────── -->
+      <section class="card">
+        <h2><span class="step">3</span> Log in</h2>
+        <p class="hint">Sign in as any activated user — change the email to switch accounts.</p>
+        <label>Email <input id="li-email" type="email" value="alice@example.com" /></label>
+        <label>Password <input id="li-password" type="password" value="hunter2hunter2" /></label>
+        <button id="btn-login" type="button">Log in</button>
+      </section>
+
+      <!-- ── Scalability showcase ─────────────────────────────────── -->
+      <section class="card">
+        <h2>⚖ Scale</h2>
+        <p class="hint">
+          The API runs multiple stateless replicas behind Traefik. Fire a burst of
+          concurrent requests and see how many distinct instances answer.
+        </p>
+        <button id="btn-balance" type="button">Check load balancing</button>
+        <div id="balance" class="inbox muted">Sends 20 concurrent <code>/api/health/ready</code> requests.</div>
+      </section>
+    </main>
+
+    <!-- ── Activity (readable, collapsible) ───────────────────────── -->
+    <section class="card log-card">
+      <div class="log-head">
+        <h2>Activity</h2>
+        <div class="log-controls">
+          <label class="toggle"><input type="checkbox" id="autoexpand" /> show details</label>
+          <button id="btn-clear" class="ghost" type="button">Clear</button>
+        </div>
+      </div>
+      <div id="log" class="log">
+        <p class="log-empty muted">Interactions appear here — newest first. Click a row to see the full response.</p>
+      </div>
+    </section>
+
+    <footer>
+      <a href="/" class="home-link">← Home</a> ·
+      <a href="/api/docs" target="_blank" rel="noopener">API docs</a>
+      <span class="muted">
+        · Admin UIs (Adminer · RedisInsight · RabbitMQ · Traefik) run on dynamic host
+        ports — run <code>docker compose ps</code> to find them.
+      </span>
+    </footer>
+
+    <script src="app.js"></script>
+    <script type="module" src="opaque.js"></script>
+  </body>
+</html>
