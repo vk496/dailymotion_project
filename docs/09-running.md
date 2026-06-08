@@ -5,9 +5,8 @@ Only Docker + Docker Compose are required.
 ## Run the stack
 
 ```bash
-cp .env.example .env
-docker compose up --build      # builds and starts everything
-docker compose ps              # show the (random) host ports
+docker compose up --build      # builds and starts everything (.env ships in the repo)
+docker compose ps              # show the host ports
 ```
 
 Host ports are **assigned randomly** by default, so startup never collides with other

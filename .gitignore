@@ -14,10 +14,10 @@ wheels/
 .ruff_cache/
 .mypy_cache/
 
-# Secrets / local config (NEVER commit real secrets; .env.example is the template)
-.env
-.env.*
-!.env.example
+# NOTE: for this demo `.env` IS committed (dev-only values) so the stack runs with a
+# single `docker compose up`. Never do this with real secrets — see docs/demo-tradeoffs.md.
+.env.local
+.env.*.local
 
 # OS / editor noise
 .DS_Store

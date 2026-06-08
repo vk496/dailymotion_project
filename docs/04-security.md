@@ -50,8 +50,9 @@ a malformed request can never echo a password back.
 ## Transport & secrets hygiene
 
 Same-origin behind Traefik (no CORS surface in the demo). Secrets are injected via env
-(`.env` is git-ignored; `.env.example` ships safe dev values) and never baked into an
-image. TLS termination would be added at the edge (Traefik) in a real deployment.
+(for this demo `.env` is committed with dev-only values — see
+[demo trade-offs](demo-tradeoffs.md); in production secrets come from a manager and are
+never committed or baked into an image). TLS termination would be added at the edge (Traefik) in a real deployment.
 
 ## OPAQUE — an alternative credential (AUTH_MODE)
 

@@ -13,6 +13,7 @@ Architecture and design, split by topic for readability.
 | 07 | [Data stores](07-data-stores.md) | Postgres (no-ORM) vs Redis (redis-om) boundary & rationale |
 | 08 | [Scaling](08-scaling.md) | Traefik LB, stateless API, connection budget, re-engagement worker |
 | 09 | [Running](09-running.md) | Run, test, admin UIs, troubleshooting |
+| — | [Demo trade-offs](demo-tradeoffs.md) | Deliberate shortcuts for the demo (and what production would do) |
 
 ## Decision records (ADRs)
 

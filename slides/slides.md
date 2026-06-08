@@ -336,9 +336,8 @@ class: text-center
 ## Run it
 
 ```bash
-cp .env.example .env
-docker compose up --build      # only docker needed — no migration step
-docker compose ps              # find the (random) host ports
+docker compose up --build      # only docker needed — .env ships in the repo
+docker compose ps              # find the host ports
 ```
 
 <div class="flex gap-5 justify-center text-4xl mt-8 opacity-90">
